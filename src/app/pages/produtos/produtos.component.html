@@ -1,0 +1,41 @@
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>Produtos</mat-card-title>
+  </mat-card-header>
+
+  <mat-card-content>
+    @if (carregando()) {
+      <mat-spinner diameter="36"></mat-spinner>
+    } @else if (erro()) {
+      <p>{{ erro() }}</p>
+      <button mat-raised-button type="button" (click)="carregar()">
+        Tentar novamente
+      </button>
+    } @else {
+      <table mat-table [dataSource]="itens()">
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>ID</th>
+          <td mat-cell *matCellDef="let item">{{ item.id }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="nome">
+          <th mat-header-cell *matHeaderCellDef>Nome</th>
+          <td mat-cell *matCellDef="let item">{{ item.nome }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="preco">
+          <th mat-header-cell *matHeaderCellDef>Preço</th>
+          <td mat-cell *matCellDef="let item">{{ item.preco }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="ativo">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let item">{{ item.ativo ? 'Ativo' : 'Inativo' }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+        <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
+      </table>
+    }
+  </mat-card-content>
+</mat-card>
