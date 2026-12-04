@@ -1,0 +1,40 @@
+<mat-card *ngIf="!carregando && !erro" appearance="outlined" class="pbi-pizza-card">
+  <mat-card-header class="pbi-header">
+    <div>
+      <mat-card-title class="pbi-titulo">Participação no Valor (Top {{ topSelecionado }})</mat-card-title>
+      <mat-card-subtitle class="pbi-subtitulo">Distribuição percentual por produto</mat-card-subtitle>
+    </div>
+  </mat-card-header>
+
+  <mat-card-content>
+    <ng-container *ngIf="montarFatiasPizza(dadosPreco) as fatias">
+      <p *ngIf="fatias.length === 0" class="pbi-vazio">
+        Sem valores positivos para exibir no gráfico circular.
+      </p>
+
+      <div *ngIf="fatias.length > 0" class="pbi-conteudo">
+        <div
+          class="donut-anel"
+          [style.background]="obterGradientePizza(dadosPreco)"
+          role="img"
+          aria-label="Gráfico circular estilo Power BI">
+          <div class="donut-miolo">
+            <span class="donut-rotulo">Total</span>
+            <strong class="donut-total">
+              {{ calcularTotal(dadosPreco) | currency:'BRL':'symbol':'1.2-2' }}
+            </strong>
+          </div>
+        </div>
+
+        <ul class="pbi-legenda">
+          <li *ngFor="let fatia of fatias" class="pbi-legenda-item">
+            <span class="pbi-cor" [style.background-color]="fatia.cor"></span>
+            <span class="pbi-nome" [title]="fatia.label">{{ fatia.label }}</span>
+            <span class="pbi-valor">{{ fatia.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+            <span class="pbi-pct">({{ fatia.percentagem }}%)</span>
+          </li>
+        </ul>
+      </div>
+    </ng-container>
+  </mat-card-content>
+</mat-card>
