@@ -1,15 +1,56 @@
-<!-- src/app/app.html -->
-<mat-toolbar color="primary">
-  <mat-icon style="margin-right: 8px;">storefront</mat-icon>
-  <span>Portal de Produtos e Clientes</span>
-  <span style="flex: 1 1 auto;"></span>
-  <a mat-button routerLink="/produtos" routerLinkActive="mat-accent">Produtos</a>
-  <a mat-button routerLink="/clientes" routerLinkActive="mat-accent">Clientes</a>
-  <a mat-button routerLink="/pagamentos" routerLinkActive="mat-accent">Pagamentos</a>
-  <a mat-button routerLink="/auditorias" routerLinkActive="mat-accent">Auditoria</a>
-  <a mat-button routerLink="/grafico-produtos" routerLinkActive="mat-accent">Gráfico de Produtos</a>
-</mat-toolbar>
+<mat-sidenav-container class="app-container">
+  <mat-sidenav
+    #sidenav
+    [mode]="(isMobile$ | async) ? 'over' : 'side'"
+    [opened]="false"
+    class="app-sidenav">
+    <div class="sidenav-header">
+      <mat-icon>storefront</mat-icon>
+      <span>Portal</span>
+    </div>
 
-<main style="padding: 20px; max-width: 1200px; margin: 0 auto;">
-  <router-outlet />
-</main>
+    <mat-nav-list>
+      <a
+        mat-list-item
+        *ngFor="let item of navItems"
+        [routerLink]="item.route"
+        routerLinkActive="ativo"
+        (click)="sidenav.close()">
+        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+        <span matListItemTitle>{{ item.label }}</span>
+      </a>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="app-content">
+    <mat-toolbar color="primary" class="app-toolbar">
+      <button
+        *ngIf="isMobile$ | async"
+        mat-icon-button
+        type="button"
+        aria-label="Abrir menu de navegação"
+        (click)="sidenav.toggle()">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <mat-icon class="brand-icon">storefront</mat-icon>
+      <span class="brand-title">Portal de Produtos e Clientes</span>
+
+      <span class="toolbar-spacer"></span>
+
+      <nav *ngIf="!(isMobile$ | async)" class="desktop-nav" aria-label="Navegação principal">
+        <a
+          mat-button
+          *ngFor="let item of navItems"
+          [routerLink]="item.route"
+          routerLinkActive="link-ativo">
+          {{ item.label }}
+        </a>
+      </nav>
+    </mat-toolbar>
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

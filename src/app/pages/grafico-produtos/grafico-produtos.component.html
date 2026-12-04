@@ -185,3 +185,15 @@
     </mat-card>
   </ng-container>
 </section>
+
+<mat-card *ngIf="produtoSelecionado as selecionado" appearance="outlined" class="detalhe-selecao-card">
+  <div class="detalhe-selecao-conteudo">
+    <div>
+      <span class="detalhe-rotulo">Produto em destaque</span>
+      <strong class="detalhe-nome">{{ selecionado }}</strong>
+    </div>
+    <button mat-button type="button" (click)="produtoSelecionado = null">
+      Limpar destaque
+    </button>
+  </div>
+</mat-card>
