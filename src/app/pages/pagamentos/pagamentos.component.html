@@ -15,27 +15,35 @@
       <table mat-table [dataSource]="itens()">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>ID</th>
-          <td mat-cell *matCellDef="let item">{{ item.id }}</td>
+          <td mat-cell *matCellDef="let item">{{ item.id ?? item.Id }}</td>
         </ng-container>
 
-        <ng-container matColumnDef="clienteNome">
-          <th mat-header-cell *matHeaderCellDef>Cliente</th>
-          <td mat-cell *matCellDef="let item">{{ item.clienteNome }}</td>
+        <ng-container matColumnDef="preco">
+          <th mat-header-cell *matHeaderCellDef>Preço</th>
+          <td mat-cell *matCellDef="let item">{{ item.preco ?? item.Preco ?? '-' }}</td>
         </ng-container>
 
-        <ng-container matColumnDef="valor">
-          <th mat-header-cell *matHeaderCellDef>Valor</th>
-          <td mat-cell *matCellDef="let item">{{ item.valor }}</td>
+        <ng-container matColumnDef="cartao">
+          <th mat-header-cell *matHeaderCellDef>Cartão</th>
+          <td mat-cell *matCellDef="let item">{{ item.cartao ?? item.Cartao ?? '-' }}</td>
         </ng-container>
 
-        <ng-container matColumnDef="status">
+        <ng-container matColumnDef="parcela">
+          <th mat-header-cell *matHeaderCellDef>Parcela</th>
+          <td mat-cell *matCellDef="let item">{{ item.parcela ?? item.Parcela ?? '-' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="statusPagamento">
           <th mat-header-cell *matHeaderCellDef>Status</th>
-          <td mat-cell *matCellDef="let item">{{ item.status }}</td>
+          <td mat-cell *matCellDef="let item">{{ item.statusPagamento ?? item.StatusPagamento ?? '-' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="dataPagamento">
           <th mat-header-cell *matHeaderCellDef>Data</th>
-          <td mat-cell *matCellDef="let item">{{ item.dataPagamento }}</td>
+          <td mat-cell *matCellDef="let item">
+            @let dataValida = obterDataValida(item.dataPagamento ?? item.DataPagamento);
+            {{ dataValida ? (dataValida | date: 'dd/MM/yyyy HH:mm') : '-' }}
+          </td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="colunas"></tr>

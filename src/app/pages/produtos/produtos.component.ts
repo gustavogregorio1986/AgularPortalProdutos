@@ -8,14 +8,15 @@ import { Produto } from '../../models/portal.models';
 
 @Component({
   selector: 'app-produtos',
+  standalone: true,
   imports: [
     MatTableModule,
     MatButtonModule,
     MatCardModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
   ],
   templateUrl: './produtos.component.html',
-  styleUrl: './produtos.component.css'
+  styleUrl: './produtos.component.css',
 })
 export class ProdutosComponent implements OnInit {
   private readonly portalService = inject(PortalService);
@@ -41,7 +42,7 @@ export class ProdutosComponent implements OnInit {
       error: () => {
         this.erro.set('Erro ao carregar produtos da API.');
         this.carregando.set(false);
-      }
+      },
     });
   }
 }

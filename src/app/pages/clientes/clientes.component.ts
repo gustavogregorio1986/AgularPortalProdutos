@@ -8,19 +8,20 @@ import { Cliente } from '../../models/portal.models';
 
 @Component({
   selector: 'app-clientes',
+  standalone: true,
   imports: [
     MatTableModule,
     MatButtonModule,
     MatCardModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
   ],
   templateUrl: './clientes.component.html',
-  styleUrl: './clientes.component.css'
+  styleUrl: './clientes.component.css',
 })
 export class ClientesComponent implements OnInit {
   private readonly portalService = inject(PortalService);
 
-  colunas = ['id', 'nome', 'email'];
+  colunas = ['id', 'nome', 'email', 'cpf', 'sexo'];
   itens = signal<Cliente[]>([]);
   carregando = signal(false);
   erro = signal<string | null>(null);
@@ -41,7 +42,7 @@ export class ClientesComponent implements OnInit {
       error: () => {
         this.erro.set('Erro ao carregar clientes da API.');
         this.carregando.set(false);
-      }
+      },
     });
   }
 }

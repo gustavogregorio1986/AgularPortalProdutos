@@ -10,6 +10,7 @@
     <mat-form-field appearance="outline">
       <mat-label>Entidade</mat-label>
       <mat-select [(ngModel)]="entidade" name="entidade">
+        <mat-option [value]="null">Todas</mat-option>
         <mat-option value="Produto">Produto</mat-option>
         <mat-option value="Cliente">Cliente</mat-option>
         <mat-option value="Pagamento">Pagamento</mat-option>
@@ -57,5 +58,9 @@
       <tr mat-header-row *matHeaderRowDef="colunas"></tr>
       <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
     </table>
+
+    @if (logs().length === 0) {
+      <p style="margin-top: 12px; opacity: 0.75;">Nenhum registro de auditoria encontrado.</p>
+    }
   </mat-card-content>
 </mat-card>
