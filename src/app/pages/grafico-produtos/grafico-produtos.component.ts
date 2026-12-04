@@ -8,11 +8,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { ProdutoGraficoService } from '../../services/produto-grafico.service';
 import { GraficoDados } from '../../models/grafico-dados.model';
 
-export interface FatiaPizza {
+export interface FatiaSvg {
   label: string;
   valor: number;
   percentagem: number;
   cor: string;
+  pathD: string;
+}
+
+export interface BarraItem {
+  label: string;
+  valor: number;
+  cor: string;
+  larguraPct: number;
+  alturaPct: number;
 }
 
 @Component({
@@ -32,7 +41,6 @@ export interface FatiaPizza {
 export class GraficoProdutosComponent implements OnInit {
   private readonly graficoService = inject(ProdutoGraficoService);
 
-  // Paleta inspirada em dashboards executivos / Power BI
   private readonly coresPowerBi = [
     '#118DFF',
     '#12239E',
@@ -85,38 +93,86 @@ export class GraficoProdutosComponent implements OnInit {
     return dados.valores.reduce((acc, v) => acc + (v > 0 ? v : 0), 0);
   }
 
-  montarFatiasPizza(dados: GraficoDados): FatiaPizza[] {
-    const total = this.calcularTotal(dados);
+  montarItensGrafico(dados: GraficoDados): BarraItem[] {
+    const maximo = Math.max(...dados.valores.map((v) => (v > 0 ? v : 0)), 0);
+
+    return dados.labels.map((label, i) => {
+      const valor = dados.valores[i] > 0 ? dados.valores[i] : 0;
+      const pct = maximo > 0 ? Math.round((valor / maximo) * 100) : 0;
+
+      return {
+        label,
+        valor,
+        cor: this.coresPowerBi[i % this.coresPowerBi.length],
+        larguraPct: pct,
+        alturaPct: pct
+      };
+    });
+  }
+
+  gerarFatiasPizzaSvg(dados: GraficoDados): FatiaSvg[] {
+    const itensValidos = dados.labels
+      .map((label, i) => ({
+        label,
+        valor: dados.valores[i] > 0 ? dados.valores[i] : 0,
+        cor: this.coresPowerBi[i % this.coresPowerBi.length]
+      }))
+      .filter((item) => item.valor > 0);
+
+    const total = itensValidos.reduce((acc, item) => acc + item.valor, 0);
     if (total <= 0) {
       return [];
     }
 
-    return dados.labels
-      .map((label, i) => {
-        const valor = dados.valores[i] > 0 ? dados.valores[i] : 0;
+    const cx = 110;
+    const cy = 110;
+    const raio = 96;
+    let anguloAtual = -90;
+
+    return itensValidos.map((item) => {
+      const frac = item.valor / total;
+      const percentagem = Number((frac * 100).toFixed(1));
+
+      if (frac >= 0.9999) {
+        const pathCompleto = [
+          `M ${cx} ${cy - raio}`,
+          `A ${raio} ${raio} 0 1 0 ${cx} ${cy + raio}`,
+          `A ${raio} ${raio} 0 1 0 ${cx} ${cy - raio}`,
+          'Z'
+        ].join(' ');
+
         return {
-          label,
-          valor,
-          percentagem: Number(((valor / total) * 100).toFixed(1)),
-          cor: this.coresPowerBi[i % this.coresPowerBi.length]
+          ...item,
+          percentagem,
+          pathD: pathCompleto
         };
-      })
-      .filter((item) => item.valor > 0);
-  }
+      }
 
-  obterGradientePizza(dados: GraficoDados): string {
-    const fatias = this.montarFatiasPizza(dados);
-    if (fatias.length === 0) {
-      return '#E5E7EB';
-    }
+      const anguloFim = anguloAtual + frac * 360;
+      const inicioRad = (anguloAtual * Math.PI) / 180;
+      const fimRad = (anguloFim * Math.PI) / 180;
 
-    let acumulado = 0;
-    const partes = fatias.map((f) => {
-      const inicio = acumulado;
-      acumulado += f.percentagem;
-      return `${f.cor} ${inicio}% ${acumulado}%`;
+      const x1 = cx + raio * Math.cos(inicioRad);
+      const y1 = cy + raio * Math.sin(inicioRad);
+      const x2 = cx + raio * Math.cos(fimRad);
+      const y2 = cy + raio * Math.sin(fimRad);
+
+      const largeArcFlag = frac > 0.5 ? 1 : 0;
+
+      const pathD = [
+        `M ${cx} ${cy}`,
+        `L ${x1.toFixed(2)} ${y1.toFixed(2)}`,
+        `A ${raio} ${raio} 0 ${largeArcFlag} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+        'Z'
+      ].join(' ');
+
+      anguloAtual = anguloFim;
+
+      return {
+        ...item,
+        percentagem,
+        pathD
+      };
     });
-
-    return `conic-gradient(${partes.join(', ')})`;
   }
 }
