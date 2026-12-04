@@ -1,9 +1,54 @@
 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
   <h2 style="margin: 0;">Auditoria</h2>
-  <button mat-raised-button color="accent" type="button" (click)="exportarPdf()">
-    <mat-icon>picture_as_pdf</mat-icon> Exportar PDF
-  </button>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <button mat-raised-button color="primary" type="button" (click)="alternarCadastro()">
+      <mat-icon>add</mat-icon> Novo Cadastro
+    </button>
+    <button mat-raised-button color="accent" type="button" (click)="exportarPdf()">
+      <mat-icon>picture_as_pdf</mat-icon> Exportar PDF
+    </button>
+  </div>
 </div>
+
+@if (cadastroAberto()) {
+  <mat-card style="margin-bottom: 20px;">
+    <mat-card-header>
+      <mat-card-title>Novo Cadastro</mat-card-title>
+    </mat-card-header>
+    <mat-card-content style="padding-top: 16px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+      <mat-form-field appearance="outline">
+        <mat-label>Entidade</mat-label>
+        <mat-select [(ngModel)]="novaEntidade" name="novaEntidade">
+          <mat-option value="Produto">Produto</mat-option>
+          <mat-option value="Cliente">Cliente</mat-option>
+          <mat-option value="Pagamento">Pagamento</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>ID do Registro</mat-label>
+        <input matInput type="number" [(ngModel)]="novoRegistroId" name="novoRegistroId" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Ação</mat-label>
+        <input matInput type="text" [(ngModel)]="novaAcao" name="novaAcao" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" style="min-width: 240px;">
+        <mat-label>Detalhes</mat-label>
+        <input matInput type="text" [(ngModel)]="novosDetalhes" name="novosDetalhes" />
+      </mat-form-field>
+
+      <button mat-raised-button color="primary" type="button" [disabled]="salvando()" (click)="salvarCadastro()">
+        Salvar
+      </button>
+      <button mat-button type="button" (click)="alternarCadastro()">
+        Cancelar
+      </button>
+    </mat-card-content>
+  </mat-card>
+}
 
 <mat-card style="margin-bottom: 20px;">
   <mat-card-content style="padding-top: 16px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
@@ -36,31 +81,39 @@
 
 <mat-card>
   <mat-card-content>
-    <table mat-table [dataSource]="logs()" style="width: 100%;">
-      <ng-container matColumnDef="acao">
-        <th mat-header-cell *matHeaderCellDef>Ação</th>
-        <td mat-cell *matCellDef="let l">{{ l.acao ?? '-' }}</td>
-      </ng-container>
-      <ng-container matColumnDef="entidade">
-        <th mat-header-cell *matHeaderCellDef>Entidade</th>
-        <td mat-cell *matCellDef="let l">
-          {{ l.entidadeAfetada ?? '-' }} {{ l.registroId ? ('#' + l.registroId) : '' }}
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="usuario">
-        <th mat-header-cell *matHeaderCellDef>Usuário</th>
-        <td mat-cell *matCellDef="let l">{{ l.usuarioEmail ?? 'Sistema' }}</td>
-      </ng-container>
-      <ng-container matColumnDef="detalhes">
-        <th mat-header-cell *matHeaderCellDef>Detalhes</th>
-        <td mat-cell *matCellDef="let l">{{ l.detalhes ?? l.detalhesJson ?? '-' }}</td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
-      <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
-    </table>
+    @if (carregando()) {
+      <mat-spinner diameter="36"></mat-spinner>
+    } @else {
+      <table mat-table [dataSource]="logs()" style="width: 100%;">
+        <ng-container matColumnDef="acao">
+          <th mat-header-cell *matHeaderCellDef>Ação</th>
+          <td mat-cell *matCellDef="let l">{{ l.acao ?? l.Acao ?? '-' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="entidade">
+          <th mat-header-cell *matHeaderCellDef>Entidade</th>
+          <td mat-cell *matCellDef="let l">
+            @let ent = l.entidadeAfetada ?? l.EntidadeAfetada ?? l.entidade ?? l.Entidade ?? '-';
+            @let regId = l.registroId ?? l.RegistroId;
+            {{ ent }} {{ regId ? ('#' + regId) : '' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="usuario">
+          <th mat-header-cell *matHeaderCellDef>Usuário</th>
+          <td mat-cell *matCellDef="let l">{{ l.usuarioEmail ?? l.UsuarioEmail ?? 'Sistema' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="detalhes">
+          <th mat-header-cell *matHeaderCellDef>Detalhes</th>
+          <td mat-cell *matCellDef="let l">
+            {{ l.detalhes ?? l.Detalhes ?? l.detalhesJson ?? l.DetalhesJson ?? '-' }}
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+        <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
+      </table>
 
-    @if (logs().length === 0) {
-      <p style="margin-top: 12px; opacity: 0.75;">Nenhum registro de auditoria encontrado.</p>
+      @if (logs().length === 0) {
+        <p style="margin-top: 12px; opacity: 0.75;">Nenhum registro de auditoria encontrado.</p>
+      }
     }
   </mat-card-content>
 </mat-card>

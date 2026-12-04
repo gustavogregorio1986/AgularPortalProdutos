@@ -4,18 +4,29 @@
   </mat-card-header>
 
   <mat-card-content>
+    <div style="margin-bottom: 16px;">
+      <button mat-raised-button color="primary" type="button" (click)="abrirModalCadastro()">
+        Novo Cadastro
+      </button>
+    </div>
+
     @if (carregando()) {
       <mat-spinner diameter="36"></mat-spinner>
     } @else if (erro()) {
-      <p>{{ erro() }}</p>
+      <p style="color: #c62828;">{{ erro() }}</p>
       <button mat-raised-button type="button" (click)="carregar()">
         Tentar novamente
       </button>
     } @else {
-      <table mat-table [dataSource]="itens()">
+      <table mat-table [dataSource]="itens()" style="width: 100%;">
         <ng-container matColumnDef="id">
           <th mat-header-cell *matHeaderCellDef>ID</th>
           <td mat-cell *matCellDef="let item">{{ item.id ?? item.Id }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="produtoId">
+          <th mat-header-cell *matHeaderCellDef>Produto ID</th>
+          <td mat-cell *matCellDef="let item">{{ item.produtoId ?? item.ProdutoId ?? '-' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="preco">
@@ -35,7 +46,7 @@
 
         <ng-container matColumnDef="statusPagamento">
           <th mat-header-cell *matHeaderCellDef>Status</th>
-          <td mat-cell *matCellDef="let item">{{ item.statusPagamento ?? item.StatusPagamento ?? '-' }}</td>
+          <td mat-cell *matCellDef="let item">{{ item.statusPagamento ?? item.StatusPagamento ?? item.statusCartao ?? '-' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="dataPagamento">
@@ -49,6 +60,52 @@
         <tr mat-header-row *matHeaderRowDef="colunas"></tr>
         <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
       </table>
+
+      @if (itens().length === 0) {
+        <p style="margin-top: 12px; opacity: 0.75;">Nenhum pagamento encontrado.</p>
+      }
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #modalCadastro>
+  <h2 mat-dialog-title>Novo Pagamento</h2>
+
+  <mat-dialog-content style="display: flex; flex-direction: column; gap: 12px; min-width: 320px; padding-top: 8px;">
+    @if (erro()) {
+      <p style="color: #c62828; margin: 0; font-size: 14px;">{{ erro() }}</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>ID do Produto</mat-label>
+      <input matInput type="number" min="1" [(ngModel)]="produtoId" name="produtoId" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Preço</mat-label>
+      <input matInput type="number" step="0.01" min="0.01" [(ngModel)]="preco" name="preco" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Cartão</mat-label>
+      <input matInput type="text" [(ngModel)]="cartao" name="cartao" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Parcela</mat-label>
+      <input matInput type="number" min="1" [(ngModel)]="parcela" name="parcela" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Status do Cartão</mat-label>
+      <input matInput type="number" [(ngModel)]="statusCartao" name="statusCartao" />
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="fecharModal()">Cancelar</button>
+    <button mat-raised-button color="primary" type="button" [disabled]="salvando()" (click)="salvarPagamento()">
+      Salvar
+    </button>
+  </mat-dialog-actions>
+</ng-template>

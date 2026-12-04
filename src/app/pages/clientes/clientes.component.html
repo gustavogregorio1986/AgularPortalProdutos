@@ -4,6 +4,21 @@
   </mat-card-header>
 
   <mat-card-content>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+      <button mat-raised-button color="primary" type="button" (click)="abrirModalCadastro()">
+        Novo Cadastro
+      </button>
+
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="exportarPdf()"
+        [disabled]="exportandoPdf() || itens().length === 0"
+      >
+        {{ exportandoPdf() ? 'Gerando PDF...' : 'Exportar PDF' }}
+      </button>
+    </div>
+
     @if (carregando()) {
       <mat-spinner diameter="36"></mat-spinner>
     } @else if (erro()) {
@@ -20,12 +35,16 @@
 
         <ng-container matColumnDef="nome">
           <th mat-header-cell *matHeaderCellDef>Nome</th>
-          <td mat-cell *matCellDef="let item">{{ item.nomeCliente ?? item.NomeCliente ?? '-' }}</td>
+          <td mat-cell *matCellDef="let item">
+            {{ item.nomeCliente ?? item.NomeCliente ?? item.nome ?? item.Nome ?? '-' }}
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="email">
           <th mat-header-cell *matHeaderCellDef>E-mail</th>
-          <td mat-cell *matCellDef="let item">{{ item.emailCliente ?? item.EmailCliente ?? '-' }}</td>
+          <td mat-cell *matCellDef="let item">
+            {{ item.emailCliente ?? item.EmailCliente ?? item.email ?? item.Email ?? '-' }}
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="cpf">
@@ -38,9 +57,68 @@
           <td mat-cell *matCellDef="let item">{{ item.sexo ?? item.Sexo ?? '-' }}</td>
         </ng-container>
 
+        <ng-container matColumnDef="acoes">
+          <th mat-header-cell *matHeaderCellDef>Ações</th>
+          <td mat-cell *matCellDef="let item">
+            <button mat-button type="button" (click)="abrirEditar(item)">Editar</button>
+            <button mat-button color="warn" type="button" (click)="excluir(item)">Excluir</button>
+          </td>
+        </ng-container>
+
         <tr mat-header-row *matHeaderRowDef="colunas"></tr>
         <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
       </table>
+
+      @if (itens().length === 0) {
+        <p style="margin-top: 12px; opacity: 0.75;">Nenhum cliente encontrado.</p>
+      }
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #modalCadastro>
+  <h2 mat-dialog-title>{{ editandoId ? 'Editar Cliente' : 'Novo Cliente' }}</h2>
+
+  <mat-dialog-content
+    style="display: flex; flex-direction: column; gap: 12px; min-width: 320px; padding-top: 8px;"
+  >
+    @if (erro()) {
+      <p style="color: #c62828; margin: 0;">{{ erro() }}</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nome</mat-label>
+      <input matInput type="text" [(ngModel)]="nomeCliente" name="nomeCliente" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>E-mail</mat-label>
+      <input matInput type="email" [(ngModel)]="emailCliente" name="emailCliente" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>CPF</mat-label>
+      <input matInput type="text" [(ngModel)]="cpf" name="cpf" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Sexo</mat-label>
+      <input matInput type="text" [(ngModel)]="sexo" name="sexo" />
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="fecharModalCadastro()" [disabled]="salvando()">
+      Cancelar
+    </button>
+    <button
+      mat-raised-button
+      color="primary"
+      type="button"
+      [disabled]="salvando()"
+      (click)="salvarCliente()"
+    >
+      {{ salvando() ? 'Salvando...' : 'Salvar' }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>

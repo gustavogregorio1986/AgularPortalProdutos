@@ -1,1 +1,17 @@
 @use '@angular/material' as mat;
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+.mat-mdc-select-panel {
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18) !important;
+  z-index: 1050 !important;
+}
+
+.mat-mdc-form-field {
+  background-color: #ffffff;
+}

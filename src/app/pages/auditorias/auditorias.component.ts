@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { PortalService } from '../../services/portal.service';
 import { LogAuditoria, RespostaApi } from '../../models/portal.models';
@@ -27,6 +28,7 @@ import { baixarPdf } from '../../utils/pdf.util';
     MatButtonModule,
     MatIconModule,
     MatTableModule,
+    MatProgressSpinnerModule,
     MatSnackBarModule,
   ],
   templateUrl: './auditorias.component.html',
@@ -37,11 +39,19 @@ export class AuditoriasComponent implements OnInit {
 
   logs = signal<LogAuditoria[]>([]);
   carregando = signal<boolean>(false);
+  cadastroAberto = signal<boolean>(false);
+  salvando = signal<boolean>(false);
   colunas = ['acao', 'entidade', 'usuario', 'detalhes'];
 
   entidade: string | null = 'Produto';
   registroId: number | null = null;
   quantidade = 50;
+
+  // Campos do formulário de cadastro
+  novaEntidade = 'Produto';
+  novoRegistroId: number | null = null;
+  novaAcao = '';
+  novosDetalhes = '';
 
   ngOnInit(): void {
     this.carregarTodos();
@@ -62,6 +72,37 @@ export class AuditoriasComponent implements OnInit {
     );
   }
 
+  alternarCadastro(): void {
+    this.cadastroAberto.set(!this.cadastroAberto());
+  }
+
+  salvarCadastro(): void {
+    if (!this.novaAcao.trim()) {
+      this.avisar('Informe a ação antes de salvar.');
+      return;
+    }
+
+    this.salvando.set(true);
+
+    // Substitua este payload/chamada pelo método POST real do PortalService quando o endpoint existir
+    const payload = {
+      entidadeAfetada: this.novaEntidade,
+      registroId: this.novoRegistroId,
+      acao: this.novaAcao.trim(),
+      detalhes: this.novosDetalhes.trim() || null,
+    };
+
+    console.log('Dados prontos para envio ao backend:', payload);
+
+    this.salvando.set(false);
+    this.cadastroAberto.set(false);
+    this.novaAcao = '';
+    this.novosDetalhes = '';
+    this.novoRegistroId = null;
+    this.avisar('Cadastro registrado no formulário.');
+    this.carregarTodos();
+  }
+
   carregarTodos(): void {
     this.carregando.set(true);
     this.api.listarLogsAuditoria().subscribe({
@@ -76,27 +117,27 @@ export class AuditoriasComponent implements OnInit {
     });
   }
 
- filtrar(): void {
-  if (!this.entidade || this.registroId == null) {
-    this.carregarTodos();
-    return;
+  filtrar(): void {
+    if (!this.entidade || this.registroId == null) {
+      this.carregarTodos();
+      return;
+    }
+
+    const entidadeSelecionada: string = this.entidade;
+    const idRegistro: number = this.registroId;
+
+    this.carregando.set(true);
+    this.api.filtrarLogsAuditoria(entidadeSelecionada, idRegistro).subscribe({
+      next: (res) => {
+        this.logs.set(res);
+        this.carregando.set(false);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.carregando.set(false);
+        this.avisar(this.extrairMensagemErro(e, 'Erro ao filtrar logs.'));
+      },
+    });
   }
-
-  const entidadeSelecionada: string = this.entidade;
-  const idRegistro: number = this.registroId;
-
-  this.carregando.set(true);
-  this.api.filtrarLogsAuditoria(entidadeSelecionada, idRegistro).subscribe({
-    next: (res) => {
-      this.logs.set(res);
-      this.carregando.set(false);
-    },
-    error: (e: HttpErrorResponse) => {
-      this.carregando.set(false);
-      this.avisar(this.extrairMensagemErro(e, 'Erro ao filtrar logs.'));
-    },
-  });
-}
 
   buscarAudit(): void {
     const qtd = this.quantidade && this.quantidade > 0 ? this.quantidade : 50;

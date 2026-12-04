@@ -1,41 +1,121 @@
-<mat-card>
-  <mat-card-header>
-    <mat-card-title>Produtos</mat-card-title>
-  </mat-card-header>
-
-  <mat-card-content>
-    @if (carregando()) {
-      <mat-spinner diameter="36"></mat-spinner>
-    } @else if (erro()) {
-      <p>{{ erro() }}</p>
-      <button mat-raised-button type="button" (click)="carregar()">
-        Tentar novamente
+<div class="produtos-container">
+  <mat-card>
+    <mat-card-header class="header-acoes">
+      <mat-card-title>Produtos</mat-card-title>
+      <button mat-flat-button color="primary" type="button" (click)="abrirNovo()">
+        Novo Produto
       </button>
-    } @else {
-      <table mat-table [dataSource]="itens()">
-        <ng-container matColumnDef="id">
-          <th mat-header-cell *matHeaderCellDef>ID</th>
-          <td mat-cell *matCellDef="let item">{{ item.id }}</td>
-        </ng-container>
+    </mat-card-header>
 
-        <ng-container matColumnDef="nome">
-          <th mat-header-cell *matHeaderCellDef>Nome</th>
-          <td mat-cell *matCellDef="let item">{{ item.nomeProduto ?? item.NomeProduto ?? '-' }}</td>
-        </ng-container>
+    <mat-card-content>
+      @if (erro()) {
+        <div class="mensagem-erro">
+          {{ erro() }}
+        </div>
+      }
 
-        <ng-container matColumnDef="preco">
-          <th mat-header-cell *matHeaderCellDef>Preço</th>
-          <td mat-cell *matCellDef="let item">{{ item.preco }}</td>
-        </ng-container>
+      @if (carregando()) {
+        <div class="loading-box">
+          <mat-spinner diameter="36"></mat-spinner>
+        </div>
+      } @else {
+        <table mat-table [dataSource]="itens()" class="mat-elevation-z1 tabela-produtos">
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef>ID</th>
+            <td mat-cell *matCellDef="let item">{{ item.id ?? item.Id }}</td>
+          </ng-container>
 
-        <ng-container matColumnDef="ativo">
-          <th mat-header-cell *matHeaderCellDef>Status</th>
-          <td mat-cell *matCellDef="let item">{{ item.ativo ? 'Ativo' : 'Inativo' }}</td>
-        </ng-container>
+          <ng-container matColumnDef="nome">
+            <th mat-header-cell *matHeaderCellDef>Nome</th>
+            <td mat-cell *matCellDef="let item">{{ item.nomeProduto ?? item.NomeProduto }}</td>
+          </ng-container>
 
-        <tr mat-header-row *matHeaderRowDef="colunas"></tr>
-        <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
-      </table>
+          <ng-container matColumnDef="preco">
+            <th mat-header-cell *matHeaderCellDef>Preço</th>
+            <td mat-cell *matCellDef="let item">
+              {{ (item.preco ?? item.Preco) | currency: 'BRL' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="quantidade">
+            <th mat-header-cell *matHeaderCellDef>Quantidade</th>
+            <td mat-cell *matCellDef="let item">{{ item.quantidade ?? item.Quantidade }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="acoes">
+            <th mat-header-cell *matHeaderCellDef>Ações</th>
+            <td mat-cell *matCellDef="let item">
+              <button mat-button type="button" (click)="abrirEditar(item)">Editar</button>
+              <button mat-button color="warn" type="button" (click)="excluir(item)">Excluir</button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+          <tr mat-row *matRowDef="let row; columns: colunas"></tr>
+        </table>
+      }
+    </mat-card-content>
+  </mat-card>
+</div>
+
+<ng-template #modalForm>
+  <h2 mat-dialog-title>{{ editandoId ? 'Editar Produto' : 'Novo Produto' }}</h2>
+
+  <mat-dialog-content class="form-modal">
+    @if (erro()) {
+      <div class="mensagem-erro">
+        {{ erro() }}
+      </div>
     }
-  </mat-card-content>
-</mat-card>
+
+    <mat-form-field appearance="outline" class="campo-full">
+      <mat-label>Nome do Produto</mat-label>
+      <input matInput type="text" [(ngModel)]="nomeProduto" name="nomeProduto" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="campo-full">
+      <mat-label>Preço</mat-label>
+      <input matInput type="number" step="0.01" [(ngModel)]="preco" name="preco" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="campo-full">
+      <mat-label>Quantidade</mat-label>
+      <input matInput type="number" [(ngModel)]="quantidade" name="quantidade" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="campo-full">
+      <mat-label>Unidades Restantes</mat-label>
+      <input
+        matInput
+        type="number"
+        [(ngModel)]="unidadesRestantes"
+        name="unidadesRestantes"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="campo-full">
+      <mat-label>Data de Fabricação</mat-label>
+      <input matInput type="date" [(ngModel)]="dataFabricacao" name="dataFabricacao" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="campo-full">
+      <mat-label>ID do Cliente</mat-label>
+      <input matInput type="number" [(ngModel)]="clienteId" name="clienteId" required />
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="fecharModal()" [disabled]="salvando()">
+      Cancelar
+    </button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="salvar()"
+      [disabled]="salvando()"
+    >
+      {{ salvando() ? 'Salvando...' : 'Salvar' }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>

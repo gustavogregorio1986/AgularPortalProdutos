@@ -30,6 +30,7 @@ export interface PagamentoCriacaoDto {
   parcela?: number | null;
   statusCartao?: string | number | null;
   produtoId: number;
+  clienteId: number;
 }
 
 export interface Pagamento extends PagamentoCriacaoDto {
