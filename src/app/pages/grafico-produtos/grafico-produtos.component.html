@@ -12,26 +12,56 @@
     <button mat-flat-button color="primary" type="button" (click)="carregarGraficos()">
       Atualizar
     </button>
+
+    <button
+      *ngIf="produtoSelecionado"
+      mat-stroked-button
+      type="button"
+      (click)="produtoSelecionado = null">
+      Limpar seleção: {{ produtoSelecionado }}
+    </button>
   </div>
 
   <p *ngIf="carregando" class="pbi-estado">A carregar gráficos...</p>
   <p *ngIf="!carregando && erro" class="pbi-estado pbi-erro">{{ erro }}</p>
 
   <ng-container *ngIf="!carregando && !erro">
+    <!-- Cartões KPI no topo estilo Power BI -->
+    <div class="pbi-kpis">
+      <mat-card appearance="outlined" class="kpi-card">
+        <span class="kpi-rotulo">Total em Estoque</span>
+        <strong class="kpi-valor">{{ calcularTotal(dadosEstoque) }}</strong>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="kpi-card">
+        <span class="kpi-rotulo">Soma de Preços (Top {{ topSelecionado }})</span>
+        <strong class="kpi-valor">
+          {{ calcularTotal(dadosPreco) | currency:'BRL':'symbol':'1.2-2' }}
+        </strong>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="kpi-card">
+        <span class="kpi-rotulo">Maior Preço</span>
+        <strong class="kpi-valor kpi-destaque">{{ obterMaiorPrecoLabel() }}</strong>
+      </mat-card>
+    </div>
+
     <div class="pbi-grid-superior">
-      <!-- Gráfico de Barras Horizontais: Estoque / Contagem -->
+      <!-- Barras horizontais: Estoque -->
       <mat-card appearance="outlined" class="pbi-card">
         <mat-card-header>
           <div>
             <mat-card-title class="pbi-titulo">Estoque / Contagem por Produto</mat-card-title>
-            <mat-card-subtitle class="pbi-subtitulo">
-              Total de unidades: {{ calcularTotal(dadosEstoque) }}
-            </mat-card-subtitle>
+            <mat-card-subtitle class="pbi-subtitulo">Clique numa barra para destacar</mat-card-subtitle>
           </div>
         </mat-card-header>
 
         <mat-card-content class="pbi-card-corpo">
-          <div class="barra-lista" *ngFor="let item of montarItensGrafico(dadosEstoque)">
+          <div
+            class="barra-lista clicavel"
+            *ngFor="let item of montarItensGrafico(dadosEstoque)"
+            [class.item-apagado]="produtoSelecionado && produtoSelecionado !== item.label"
+            (click)="alternarProdutoSelecionado(item.label)">
             <div class="barra-topo">
               <span class="barra-rotulo" [title]="item.label">{{ item.label }}</span>
               <span class="barra-numero">{{ item.valor }}</span>
@@ -47,20 +77,22 @@
         </mat-card-content>
       </mat-card>
 
-      <!-- Gráfico de Colunas Verticais: Preço -->
+      <!-- Colunas verticais: Preço -->
       <mat-card appearance="outlined" class="pbi-card">
         <mat-card-header>
           <div>
             <mat-card-title class="pbi-titulo">Preço por Produto</mat-card-title>
-            <mat-card-subtitle class="pbi-subtitulo">
-              Soma no Top {{ topSelecionado }}: {{ calcularTotal(dadosPreco) | currency:'BRL':'symbol':'1.2-2' }}
-            </mat-card-subtitle>
+            <mat-card-subtitle class="pbi-subtitulo">Clique numa coluna para destacar</mat-card-subtitle>
           </div>
         </mat-card-header>
 
         <mat-card-content class="pbi-card-corpo">
           <div class="colunas-area">
-            <div class="coluna-item" *ngFor="let item of montarItensGrafico(dadosPreco)">
+            <div
+              class="coluna-item clicavel"
+              *ngFor="let item of montarItensGrafico(dadosPreco)"
+              [class.item-apagado]="produtoSelecionado && produtoSelecionado !== item.label"
+              (click)="alternarProdutoSelecionado(item.label)">
               <span class="coluna-valor">
                 {{ item.valor | currency:'BRL':'symbol':'1.0-0' }}
               </span>
@@ -81,19 +113,35 @@
 
     <!-- Gráfico de Pizza em SVG embaixo -->
     <mat-card appearance="outlined" class="pbi-card pbi-pizza-card">
-      <mat-card-header>
+      <mat-card-header class="pbi-pizza-header">
         <div>
-          <mat-card-title class="pbi-titulo">Participação Percentual no Preço</mat-card-title>
+          <mat-card-title class="pbi-titulo">
+            Participação Percentual — {{ metricaPizza === 'preco' ? 'Preço' : 'Estoque' }}
+          </mat-card-title>
           <mat-card-subtitle class="pbi-subtitulo">
-            Total: {{ calcularTotal(dadosPreco) | currency:'BRL':'symbol':'1.2-2' }}
+            Total:
+            <ng-container *ngIf="metricaPizza === 'preco'">
+              {{ calcularTotal(dadosPreco) | currency:'BRL':'symbol':'1.2-2' }}
+            </ng-container>
+            <ng-container *ngIf="metricaPizza === 'estoque'">
+              {{ calcularTotal(dadosEstoque) }} unidades
+            </ng-container>
           </mat-card-subtitle>
         </div>
+
+        <mat-form-field appearance="outline" class="pbi-metrica-select">
+          <mat-label>Métrica</mat-label>
+          <mat-select [(ngModel)]="metricaPizza">
+            <mat-option value="preco">Preço (R$)</mat-option>
+            <mat-option value="estoque">Estoque</mat-option>
+          </mat-select>
+        </mat-form-field>
       </mat-card-header>
 
       <mat-card-content class="pbi-card-corpo">
-        <ng-container *ngIf="gerarFatiasPizzaSvg(dadosPreco) as fatias">
+        <ng-container *ngIf="gerarFatiasPizzaSvg(obterDadosPizzaAtuais()) as fatias">
           <p *ngIf="fatias.length === 0" class="pbi-vazio">
-            Sem valores positivos para exibir a pizza.
+            Sem valores positivos para exibir a pizza nesta métrica.
           </p>
 
           <div *ngIf="fatias.length > 0" class="pbi-pizza-grid">
@@ -101,21 +149,33 @@
               class="pizza-svg"
               viewBox="0 0 220 220"
               role="img"
-              aria-label="Gráfico de pizza de preços">
+              aria-label="Gráfico de pizza">
               <path
                 *ngFor="let fatia of fatias"
                 class="pizza-fatia"
+                [class.item-apagado]="produtoSelecionado && produtoSelecionado !== fatia.label"
                 [attr.d]="fatia.pathD"
-                [attr.fill]="fatia.cor">
-                <title>{{ fatia.label }}: {{ fatia.valor | currency:'BRL':'symbol':'1.2-2' }} ({{ fatia.percentagem }}%)</title>
+                [attr.fill]="fatia.cor"
+                (click)="alternarProdutoSelecionado(fatia.label)">
+                <title>
+                  {{ fatia.label }}:
+                  {{ metricaPizza === 'preco' ? (fatia.valor | currency:'BRL':'symbol':'1.2-2') : fatia.valor }}
+                  ({{ fatia.percentagem }}%)
+                </title>
               </path>
             </svg>
 
             <ul class="pbi-legenda">
-              <li *ngFor="let fatia of fatias" class="pbi-legenda-item">
+              <li
+                *ngFor="let fatia of fatias"
+                class="pbi-legenda-item clicavel"
+                [class.item-apagado]="produtoSelecionado && produtoSelecionado !== fatia.label"
+                (click)="alternarProdutoSelecionado(fatia.label)">
                 <span class="pbi-cor" [style.background-color]="fatia.cor"></span>
                 <span class="pbi-nome">{{ fatia.label }}</span>
-                <span class="pbi-valor">{{ fatia.valor | currency:'BRL':'symbol':'1.2-2' }}</span>
+                <span class="pbi-valor">
+                  {{ metricaPizza === 'preco' ? (fatia.valor | currency:'BRL':'symbol':'1.2-2') : fatia.valor }}
+                </span>
                 <span class="pbi-pct">({{ fatia.percentagem }}%)</span>
               </li>
             </ul>

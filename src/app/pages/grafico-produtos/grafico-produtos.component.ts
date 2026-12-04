@@ -55,6 +55,9 @@ export class GraficoProdutosComponent implements OnInit {
   ];
 
   topSelecionado = 6;
+  metricaPizza: 'preco' | 'estoque' = 'preco';
+  produtoSelecionado: string | null = null;
+
   dadosEstoque: GraficoDados = { labels: [], valores: [] };
   dadosPreco: GraficoDados = { labels: [], valores: [] };
   carregando = false;
@@ -67,6 +70,7 @@ export class GraficoProdutosComponent implements OnInit {
   carregarGraficos(): void {
     this.carregando = true;
     this.erro = '';
+    this.produtoSelecionado = null;
 
     this.graficoService.obterGraficoEstoque(this.topSelecionado).subscribe({
       next: (dados) => {
@@ -89,8 +93,29 @@ export class GraficoProdutosComponent implements OnInit {
     });
   }
 
+  alternarProdutoSelecionado(label: string): void {
+    this.produtoSelecionado = this.produtoSelecionado === label ? null : label;
+  }
+
+  obterDadosPizzaAtuais(): GraficoDados {
+    return this.metricaPizza === 'preco' ? this.dadosPreco : this.dadosEstoque;
+  }
+
   calcularTotal(dados: GraficoDados): number {
     return dados.valores.reduce((acc, v) => acc + (v > 0 ? v : 0), 0);
+  }
+
+  obterMaiorPrecoLabel(): string {
+    if (this.dadosPreco.valores.length === 0) {
+      return '-';
+    }
+    let indiceMaior = 0;
+    for (let i = 1; i < this.dadosPreco.valores.length; i++) {
+      if (this.dadosPreco.valores[i] > this.dadosPreco.valores[indiceMaior]) {
+        indiceMaior = i;
+      }
+    }
+    return this.dadosPreco.labels[indiceMaior] ?? '-';
   }
 
   montarItensGrafico(dados: GraficoDados): BarraItem[] {
